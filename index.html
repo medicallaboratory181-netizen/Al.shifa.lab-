@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AL SHIFA LAB - System</title>
+    <style>
+        :root { --primary: #1a5928; --accent: #28a745; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #f4f7f6; font-size: 13px; }
+        
+        #login-screen, #dashboard { padding: 25px; max-width: 450px; margin: 40px auto; background: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; }
+        .btn { width: 100%; padding: 14px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 5px; }
+        .btn-primary { background: var(--primary); color: white; }
+        .checkbox-group { display: flex; gap: 15px; margin: 15px 0; font-weight: bold; }
+        
+        #report-area { display: none; width: 210mm; margin: 10px auto; padding: 10mm; background: white; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { background: #f2f2f2; border: 1px solid #999; padding: 10px; text-align: left; }
+        td { border: 1px solid #eee; padding: 10px; }
+        .dept-header-row { background: #e8f5e9; font-weight: bold; color: var(--primary); text-align: center; text-transform: uppercase; }
+        .input-val { width: 100%; border: none; padding: 4px; text-align: center; font-weight: bold; background: #fffde7; border-bottom: 1px dashed #ccc; }
+        
+        .report-footer { border-top: 2px solid #000; padding-top: 10px; margin-top: 20px; }
+        .footer-grid { display: flex; justify-content: space-between; align-items: flex-start; font-size: 11px; }
+        .not-valid { text-align: center; font-weight: bold; font-size: 11px; margin-top: 5px; color: #d93025; }
+        
+        /* Visibility Class */
+        .d-none { display: none !important; }
+
+        @media print {
+            .no-print { display: none !important; }
+            #report-area { margin: 0; box-shadow: none; width: 100%; }
+            table { page-break-after: auto; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+            tfoot { display: table-footer-group; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen" class="no-print">
+        <div style="display:flex; flex-direction:column; align-items:center;">
+            <h2>AL SHIFA LAB</h2>
+        </div>
+        <input type="text" id="username" placeholder="Username">
+        <input type="password" id="password" placeholder="Password">
+        <button class="btn btn-primary" onclick="handleLogin()">Login</button>
+    </div>
+
+    <div id="dashboard" class="no-print" style="display:none;">
+        <h3>Patient Entry</h3>
+        <input type="text" id="pName" placeholder="Patient Name">
+        <input type="number" id="pAge" placeholder="Age">
+        <select id="pGender"><option value="Male">Male</option><option value="Female">Female</option></select>
+        <input type="date" id="pDate">
+        
+        <div class="checkbox-group">
+            <label><input type="checkbox" id="chkHeader" checked> Show Header</label>
+            <label><input type="checkbox" id="chkFooter" checked> Show Footer</label>
+        </div>
+
+        <select id="pTest" multiple style="height: 150px;">
+            <option value="CBC">CBC</option><option value="BloodGroup">Blood Group</option><option value="LFT">LFT</option><option value="RFT">RFT</option><option value="Lipid">Lipid Profile</option><option value="Electrolytes">Electrolytes</option><option value="Hepatitis">Hepatitis</option><option value="HPylori">H. Pylori</option><option value="Sugar">Blood Glucose</option><option value="Urine">Urine R/E</option><option value="Typhoid">Typhoid</option><option value="Malaria">Malaria</option><option value="Dengue">Dengue</option><option value="Widal">Widal</option><option value="Semen">Semen Analysis</option><option value="CRP">CRP</option><option value="RA">RA Factor</option><option value="Thyroid">Thyroid Profile</option><option value="ASO">ASO Titre</option><option value="UricAcid">Uric Acid</option><option value="Calcium">Calcium</option><option value="Potassium">Potassium</option>
+        </select>
+        <button class="btn btn-primary" onclick="generateReport()">Save & Print</button>
+    </div>
+
+    <div id="report-area">
+        <div id="mainHeader" style="border-bottom: 2px solid var(--primary); padding-bottom: 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div><h1 style="color:var(--primary);">AL SHIFA LAB</h1><p style="font-weight:bold;">Computerized Diagnostic Center</p></div>
+                <div id="outID_top" style="font-weight:bold;"></div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:10px; border:1px solid #ddd; padding:5px;">
+                <div><strong>Name:</strong> <span id="outName"></span></div>
+                <div><strong>Date:</strong> <span id="outDate"></span></div>
+                <div><strong>Age / Sex:</strong> <span id="outAgeSex"></span></div>
+                <div><strong>Report ID:</strong> <span id="outID"></span></div>
+            </div>
+        </div>
+
+        <table>
+            <thead><tr><th>Investigation</th><th>Result</th><th>Previous</th><th>Unit</th><th>Normal Range</th></tr></thead>
+            <tbody id="tableBody"></tbody>
+            <tfoot id="mainFooter">
+                <tr>
+                    <td colspan="5" style="border:none;">
+                        <div class="report-footer">
+                            <div class="footer-grid">
+                                <div><strong>DR. M. ANWAR</strong><br>CEO & Medical Director</div>
+                                <div><strong>Abdul Rauf</strong><br>F.Sc. M.L.T.</div>
+                                <div><strong>Signatures</strong></div>
+                            </div>
+                            <div style="font-size: 12px; font-weight: bold; margin-top: 5px; text-align: center; border-top: 1px solid #ccc; padding-top: 5px;">📍 Near Bypass Eid Gah Road, Laar Janubi. Contact#: 0308-9432181</div>
+                            <div class="not-valid">NOT VALID FOR COURT</div>
+                        </div>
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <div class="no-print" style="margin-top: 50px; text-align: center;">
+            <button class="btn btn-primary" onclick="window.print()">Print Report</button>
+            <button class="btn" onclick="location.reload()">Back</button>
+        </div>
+    </div>
+
+    <script>
+        const fullTests = { "CBC": { dept: "HEMATOLOGY", data: [["Hemoglobin (Hb)", "g/dL", "13.0 - 17.0"], ["RBC Count", "mill/cmm", "4.5 - 6.5"], ["HCT / PCV", "%", "40 - 50"], ["MCV", "fl", "76 - 96"], ["MCH", "pg", "27 - 32"], ["MCHC", "g/dL", "30 - 35"], ["Total Leucocytes (TLC)", "/cmm", "4000 - 11000"], ["Neutrophils", "%", "40 - 75"], ["Lymphocytes", "%", "20 - 45"], ["Monocytes", "%", "02 - 10"], ["Eosinophils", "%", "01 - 06"], ["Platelets Count", "/cmm", "150,000 - 450,000"]] }, "BloodGroup": { dept: "HEMATOLOGY", data: [["Blood Group", "", "---"], ["Rh Factor", "", "---"]] }, "LFT": { dept: "BIOCHEMISTRY", data: [["Bilirubin Total", "mg/dL", "0.1 - 1.2"], ["Bilirubin Direct", "mg/dL", "0.0 - 0.3"], ["SGPT (ALT)", "U/L", "Up to 42"], ["SGOT (AST)", "U/L", "Up to 37"], ["Alkaline Phosphatase", "U/L", "100 - 290"]] }, "RFT": { dept: "BIOCHEMISTRY", data: [["Serum Urea", "mg/dL", "10 - 50"], ["Serum Creatinine", "mg/dL", "0.6 - 1.2"], ["Uric Acid", "mg/dL", "3.5 - 7.2"]] }, "Electrolytes": { dept: "BIOCHEMISTRY", data: [["Sodium (Na+)", "mmol/L", "135 - 145"], ["Potassium (K+)", "mmol/L", "3.5 - 5.1"], ["Chloride (Cl-)", "mmol/L", "96 - 106"], ["Bicarbonate (HCO3-)", "mmol/L", "22 - 28"]] }, "Lipid": { dept: "BIOCHEMISTRY", data: [["Cholesterol Total", "mg/dL", "Up to 200"], ["Triglycerides", "mg/dL", "Up to 150"], ["HDL Cholesterol", "mg/dL", "35 - 60"], ["LDL Cholesterol", "mg/dL", "Up to 130"]] }, "HPylori": { dept: "SEROLOGY", data: [["H. Pylori (ICT)", "Status", "Non-Reactive"]] }, "Hepatitis": { dept: "SEROLOGY", data: [["HBsAg (ICT)", "Status", "Non-Reactive"], ["Anti HCV (ICT)", "Status", "Non-Reactive"]] }, "Sugar": { dept: "BIOCHEMISTRY", data: [["Blood Glucose (Random)", "mg/dL", "70 - 140"]] }, "Urine": { dept: "CLINICAL PATHOLOGY", data: [["Color", "", "Straw"], ["Transparency", "", "Clear"], ["Specific Gravity", "", "1.010-1.030"], ["pH", "", "5.0 - 8.0"], ["Albumin / Protein", "", "Nil"], ["Sugar / Glucose", "", "Nil"], ["Pus Cells", "/hpf", "0 - 5"], ["RBCs", "/hpf", "Nil"], ["Epithelial Cells", "/hpf", "Few"]] }, "Typhoid": { dept: "SEROLOGY", data: [["Typhi Dot IgM", "Status", "Negative"], ["Typhi Dot IgG", "Status", "Negative"]] }, "Malaria": { dept: "HEMATOLOGY", data: [["MP (ICT)", "Status", "Not Seen"]] }, "Dengue": { dept: "SEROLOGY", data: [["Dengue NS1", "Status", "Negative"], ["Dengue IgG", "Status", "Negative"], ["Dengue IgM", "Status", "Negative"]] }, "Widal": { dept: "SEROLOGY", data: [["TO", "Titres", "1:80"], ["TH", "Titres", "1:80"], ["AO", "Titres", "1:80"], ["AH", "Titres", "1:80"]] }, "Semen": { dept: "CLINICAL PATHOLOGY", data: [["Volume", "ml", "1.5 - 5.0"], ["Color", "", "Greyish White"], ["Liquefaction Time", "min", "20 - 30"], ["Viscosity", "", "Normal"], ["Total Sperm Count", "mill/ml", "20 - 150"], ["Active Motile", "%", "> 40"], ["Sluggish Motile", "%", "10 - 20"], ["Non Motile", "%", "< 40"], ["Morphology (Normal)", "%", "> 70"], ["Pus Cells", "/hpf", "0 - 4"]] }, "CRP": { dept: "SEROLOGY", data: [["CRP (Qualitative)", "Status", "Negative"], ["CRP (Quantitative)", "mg/L", "Up to 6.0"]] }, "RA": { dept: "SEROLOGY", data: [["RA Factor (ICT)", "Status", "Negative"]] }, "Thyroid": { dept: "BIOCHEMISTRY", data: [["S. Free T3", "pg/mL", "2.3 - 4.2"], ["S. Free T4", "ng/dL", "0.8 - 1.8"], ["S. TSH", "uIU/mL", "0.4 - 4.5"]] }, "ASO": { dept: "SEROLOGY", data: [["ASO Titre", "IU/mL", "Up to 200"]] }, "UricAcid": { dept: "BIOCHEMISTRY", data: [["Serum Uric Acid", "mg/dL", "3.5 - 7.2"]] }, "Calcium": { dept: "BIOCHEMISTRY", data: [["Serum Calcium", "mg/dL", "8.5 - 10.5"]] }, "Potassium": { dept: "BIOCHEMISTRY", data: [["Serum Potassium", "mmol/L", "3.5 - 5.1"]] } };
+
+        function handleLogin() { if(document.getElementById('username').value === "admin" && document.getElementById('password').value === "1234") { document.getElementById('login-screen').style.display = 'none'; document.getElementById('dashboard').style.display = 'block'; } else { alert("Access Denied"); } }
+        
+        function generateReport() { 
+            // Header/Footer visibility toggle
+            document.getElementById('mainHeader').classList.toggle('d-none', !document.getElementById('chkHeader').checked);
+            document.getElementById('mainFooter').classList.toggle('d-none', !document.getElementById('chkFooter').checked);
+
+            const name = document.getElementById('pName').value; 
+            const selected = Array.from(document.getElementById('pTest').selectedOptions).map(opt => opt.value); 
+            if(!name || selected.length === 0) return alert("Select Name and Tests");
+            
+            document.getElementById('outName').innerText = name; 
+            document.getElementById('outAgeSex').innerText = document.getElementById('pAge').value + " Years / " + document.getElementById('pGender').value; 
+            document.getElementById('outDate').innerText = document.getElementById('pDate').value; 
+            const id = "ASL-" + Math.floor(1000 + Math.random() * 9000);
+            document.getElementById('outID').innerText = id;
+            document.getElementById('outID_top').innerText = "ID: " + id;
+            
+            const body = document.getElementById('tableBody'); body.innerHTML = ""; 
+            selected.forEach(tk => { 
+                const t = fullTests[tk]; 
+                if(t) { 
+                    body.innerHTML += `<tr class="dept-header-row"><td colspan="5">${t.dept} - ${tk}</td></tr>`; 
+                    t.data.forEach(r => { 
+                        body.innerHTML += `<tr class="result-row">
+                            <td>${r[0]}</td>
+                            <td><input type="text" class="input-val"></td>
+                            <td><input type="text" class="input-val" style="background:#f9f9f9;" placeholder="-"></td>
+                            <td>${r[1]}</td>
+                            <td>${r[2]}</td>
+                        </tr>`; 
+                    }); 
+                } 
+            });
+            document.getElementById('dashboard').style.display = 'none'; document.getElementById('report-area').style.display = 'block';
+        }
+        window.onbeforeprint = function() { document.querySelectorAll('.result-row').forEach(row => { if(!row.querySelector('.input-val').value) row.style.display = 'none'; }); };
+        window.onafterprint = function() { document.querySelectorAll('.result-row').forEach(row => row.style.display = ''); };
+    </script>
+</body>
+</html>
